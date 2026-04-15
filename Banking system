@@ -1,0 +1,263 @@
+
+
+#include <stdio.h>
+
+#include <stdlib.h>
+
+#include <string.h>
+
+
+
+#define DIGIT_SIZE 10
+
+
+
+// Structure to hold bank account details
+
+struct AccountData {
+
+    char holderName[50];
+
+    double balance;
+
+    char accType[20];
+
+};
+
+
+
+// Trie Node Structure
+
+struct TrieNode {
+
+    struct TrieNode *children[DIGIT_SIZE];
+
+    struct AccountData *details; // Pointer to account info
+
+    int isAccount; 
+
+};
+
+
+
+// Function to create a new node
+
+struct TrieNode* createNode() {
+
+    struct TrieNode *newNode = (struct TrieNode *)malloc(sizeof(struct TrieNode));
+
+    newNode->isAccount = 0;
+
+    newNode->details = NULL;
+
+    for (int i = 0; i < DIGIT_SIZE; i++) {
+
+        newNode->children[i] = NULL;
+
+    }
+
+    return newNode;
+
+}
+
+
+
+// Function to register a new account
+
+void createAccount(struct TrieNode *root, char *accNo, char *name, double initialBalance, char *type) {
+
+    struct TrieNode *curr = root;
+
+    for (int i = 0; accNo[i] != '\0'; i++) {
+
+        int index = accNo[i] - '0';
+
+        if (!curr->children[index]) {
+
+            curr->children[index] = createNode();
+
+        }
+
+        curr = curr->children[index];
+
+    }
+
+    
+
+    curr->isAccount = 1;
+
+    curr->details = (struct AccountData*)malloc(sizeof(struct AccountData));
+
+    strcpy(curr->details->holderName, name);
+
+    curr->details->balance = initialBalance;
+
+    strcpy(curr->details->accType, type);
+
+    
+
+    printf("\n[SUCCESS] Account for %s created successfully!\n", name);
+
+}
+
+
+
+// Function to search/access an account
+
+struct TrieNode* getAccount(struct TrieNode *root, char *accNo) {
+
+    struct TrieNode *curr = root;
+
+    for (int i = 0; accNo[i] != '\0'; i++) {
+
+        int index = accNo[i] - '0';
+
+        if (!curr->children[index]) return NULL;
+
+        curr = curr->children[index];
+
+    }
+
+    return (curr != NULL && curr->isAccount) ? curr : NULL;
+
+}
+
+
+
+// Transaction Logic: Deposit or Withdraw
+
+void performTransaction(struct TrieNode *root, char *accNo, int type) {
+
+    struct TrieNode *account = getAccount(root, accNo);
+
+    if (!account) {
+
+        printf("\n[ERROR] Account not found!\n");
+
+        return;
+
+    }
+
+
+
+    double amount;
+
+    if (type == 1) { // Deposit
+
+        printf("Enter amount to deposit: ");
+
+        scanf("%lf", &amount);
+
+        account->details->balance += amount;
+
+        printf("Updated Balance: Rs. %.2f\n", account->details->balance);
+
+    } else { // Withdraw
+
+        printf("Enter amount to withdraw: ");
+
+        scanf("%lf", &amount);
+
+        if (amount > account->details->balance) {
+
+            printf("[ERROR] Insufficient funds!\n");
+
+        } else {
+
+            account->details->balance -= amount;
+
+            printf("Withdrawal successful! New Balance: Rs. %.2f\n", account->details->balance);
+
+        }
+
+    }
+
+}
+
+
+
+int main() {
+
+    struct TrieNode *root = createNode();
+
+    int choice;
+
+    char accNo[20], name[50], type[20];
+
+    double amt;
+
+
+
+    printf("=== Chandigarh University Banking DSA Project ===\n");
+
+
+
+    while(1) {
+
+        printf("\n1. Create Account\n2. Deposit\n3. Withdraw\n4. Balance Inquiry\n5. Exit\nChoose option: ");
+
+        scanf("%d", &choice);
+
+
+
+        switch(choice) {
+
+            case 1:
+
+                printf("Enter Acc No: "); scanf("%s", accNo);
+
+                printf("Enter Name: "); scanf("%s", name);
+
+                printf("Enter Acc Type (Savings/Current): "); scanf("%s", type);
+
+                printf("Enter Initial Deposit: "); scanf("%lf", &amt);
+
+                createAccount(root, accNo, name, amt, type);
+
+                break;
+
+            case 2:
+
+                printf("Enter Acc No: "); scanf("%s", accNo);
+
+                performTransaction(root, accNo, 1);
+
+                break;
+
+            case 3:
+
+                printf("Enter Acc No: "); scanf("%s", accNo);
+
+                performTransaction(root, accNo, 2);
+
+                break;
+
+            case 4:
+
+                printf("Enter Acc No: "); scanf("%s", accNo);
+
+                struct TrieNode *acc = getAccount(root, accNo);
+
+                if (acc) printf("\nHolder: %s\nBalance: Rs. %.2f\nType: %s\n", 
+
+                                acc->details->holderName, acc->details->balance, acc->details->accType);
+
+                else printf("\nAccount not found!\n");
+
+                break;
+
+            case 5:
+
+                exit(0);
+
+            default:
+
+                printf("Invalid choice!\n");
+
+        }
+
+    }
+
+    return 0;
+
+}
